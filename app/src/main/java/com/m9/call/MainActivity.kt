@@ -25,7 +25,7 @@ class MainActivity : ComponentActivity() {
     private val detector = FaceDetection.getClient(
         FaceDetectorOptions.Builder()
             .setClassificationMode(FaceDetectorOptions.CLASSIFICATION_MODE_ALL)
-            .setLandmarkMode(FaceDetectorOptions.LANDMARK_MODE_ALL)
+            .setContourMode(FaceDetectorOptions.CONTOUR_MODE_ALL)
             .build()
     )
 
@@ -50,9 +50,15 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme(colorScheme = darkColorScheme()) {
                 Surface(Modifier.fillMaxSize()) {
-                    Column {
+                    Column(Modifier.systemBarsPadding()) {
                         AndroidView(
-                            factory = { PreviewView(it).apply { this.controller = controller } },
+                            factory = {
+                                PreviewView(it).apply {
+                                    implementationMode =
+                                        PreviewView.ImplementationMode.COMPATIBLE
+                                    this.controller = controller
+                                }
+                            },
                             modifier = Modifier.weight(1f).fillMaxWidth()
                         )
                         Text(status, Modifier.padding(24.dp))
@@ -78,10 +84,11 @@ class MainActivity : ComponentActivity() {
             face.rightEyeOpenProbability ?: 1f
         )
         val smile = face.smilingProbability ?: 0f
-        val nose = face.getLandmark(FaceLandmark.NOSE_BASE)?.position
-        val mouth = face.getLandmark(FaceLandmark.MOUTH_BOTTOM)?.position
-        val open = nose != null && mouth != null &&
-            (mouth.y - nose.y) / face.boundingBox.height() > 0.27f
+        val upper = face.getContour(FaceContour.UPPER_LIP_BOTTOM)?.points.orEmpty()
+        val lower = face.getContour(FaceContour.LOWER_LIP_TOP)?.points.orEmpty()
+        val open = upper.isNotEmpty() && lower.isNotEmpty() &&
+            (lower[lower.size / 2].y - upper[upper.size / 2].y) /
+            face.boundingBox.height() > 0.035f
 
         return "ዓይን: ${if (eyes < 0.4f) "ተጨፍኗል" else "ክፍት"}\n" +
             "አፍ: ${if (open) "ክፍት" else "ዝግ"}\n" +
